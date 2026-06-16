@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import MemberLayout from '@/layouts/MemberLayout.vue'
 import LoginView from '@/views/LoginView.vue'
+import SmsLoginView from '@/views/SmsLoginView.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import SecurityView from '@/views/SecurityView.vue'
@@ -17,6 +18,12 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'login',
     component: LoginView,
+    meta: { public: true },
+  },
+  {
+    path: '/login/sms',
+    name: 'smsLogin',
+    component: SmsLoginView,
     meta: { public: true },
   },
   {
@@ -47,7 +54,7 @@ router.beforeEach((to) => {
   if (!to.meta.public && !token) {
     return '/login'
   }
-  if (to.path === '/login' && token) {
+  if (to.meta.public && token) {
     return '/'
   }
   return true
