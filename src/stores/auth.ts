@@ -1,9 +1,17 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { login as loginApi, logout as logoutApi } from '@/api/auth'
-import type { LoginPayload, UserProfile } from '@/types/user'
+import type { LoginPayload, LoginResult, UserProfile } from '@/types/user'
 
 const TOKEN_KEY = 'member_token'
+
+function unwrapLoginResult(response: LoginResult | { data?: LoginResult }): LoginResult {
+  if ('data' in response && response.data) {
+    return response.data
+  }
+
+  return response as LoginResult
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem(TOKEN_KEY) || '')
@@ -21,8 +29,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(payload: LoginPayload) {
     const response = await loginApi(payload)
-    setToken(response.data.token)
-    setUser(response.data.user)
+    const result = unwrapLoginResult(response)
+    const accessToken = result.access_token || result.token
+
+    if (!accessToken) {
+      throw new Error('登录响应缺少 token')
+    }
+
+    setToken(accessToken)
+    setUser(result.user || null)
   }
 
   async function logout() {

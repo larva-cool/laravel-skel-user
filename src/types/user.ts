@@ -1,11 +1,11 @@
 export interface UserProfile {
-  id: number
-  nickname: string
+  id?: number
+  nickname?: string
   avatar?: string
   mobile?: string
   email?: string
-  points: number
-  checkedInToday: boolean
+  points?: number
+  checkedInToday?: boolean
 }
 
 export interface LoginPayload {
@@ -14,6 +14,9 @@ export interface LoginPayload {
 }
 
 export interface LoginResult {
-  token: string
-  user: UserProfile
+  token?: string
+  access_token?: string
+  token_type?: string
+  expires_in?: number
+  user?: UserProfile
 }
