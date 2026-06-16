@@ -1,5 +1,5 @@
 import http from './http'
-import type { ApiResponse, PageResult } from '@/types/api'
+import type { ApiResponse, PaginationResult } from '@/types/api'
 
 export interface CheckinRecord {
   id: number
@@ -13,5 +13,5 @@ export function checkinToday() {
 }
 
 export function getCheckinRecords() {
-  return http.get<unknown, ApiResponse<PageResult<CheckinRecord>>>('/user/checkin/records')
+  return http.get<unknown, PaginationResult<CheckinRecord>>('/user/checkin/records')
 }

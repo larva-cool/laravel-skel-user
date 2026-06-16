@@ -1,5 +1,5 @@
 import http from './http'
-import type { ApiResponse, PageQuery, PageResult } from '@/types/api'
+import type { ApiResponse, PaginationParams, PaginationResult } from '@/types/api'
 
 export interface FeedbackPayload {
   category: string
@@ -17,6 +17,6 @@ export function submitFeedback(payload: FeedbackPayload) {
   return http.post<unknown, ApiResponse<FeedbackItem>>('/user/feedback', payload)
 }
 
-export function getFeedbackList(params?: PageQuery) {
-  return http.get<unknown, ApiResponse<PageResult<FeedbackItem>>>('/user/feedback', { params })
+export function getFeedbackList(params?: Partial<PaginationParams>) {
+  return http.get<unknown, PaginationResult<FeedbackItem>>('/user/feedback', { params })
 }

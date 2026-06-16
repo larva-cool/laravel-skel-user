@@ -1,5 +1,5 @@
 import http from './http'
-import type { ApiResponse, PageQuery, PageResult } from '@/types/api'
+import type { ApiResponse, PaginationParams, PaginationResult } from '@/types/api'
 
 export interface InviteInfo {
   code: string
@@ -20,6 +20,6 @@ export function getInviteInfo() {
   return http.get<unknown, ApiResponse<InviteInfo>>('/user/invites/info')
 }
 
-export function getInviteRecords(params?: PageQuery) {
-  return http.get<unknown, ApiResponse<PageResult<InviteRecordItem>>>('/user/invites', { params })
+export function getInviteRecords(params?: Partial<PaginationParams>) {
+  return http.get<unknown, PaginationResult<InviteRecordItem>>('/user/invites', { params })
 }

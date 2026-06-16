@@ -1,5 +1,5 @@
 import http from './http'
-import type { ApiResponse, PageQuery, PageResult } from '@/types/api'
+import type { ApiResponse, PaginationParams, PaginationResult } from '@/types/api'
 
 export interface NoticeItem {
   id: number
@@ -9,8 +9,8 @@ export interface NoticeItem {
   createdAt: string
 }
 
-export function getNotices(params?: PageQuery) {
-  return http.get<unknown, ApiResponse<PageResult<NoticeItem>>>('/user/notices', { params })
+export function getNotices(params?: Partial<PaginationParams>) {
+  return http.get<unknown, PaginationResult<NoticeItem>>('/user/notices', { params })
 }
 
 export function getNoticeDetail(id: number) {

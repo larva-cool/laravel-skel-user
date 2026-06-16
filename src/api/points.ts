@@ -1,5 +1,5 @@
 import http from './http'
-import type { ApiResponse, PageQuery, PageResult } from '@/types/api'
+import type { ApiResponse, PaginationParams, PaginationResult } from '@/types/api'
 
 export interface PointsOverview {
   balance: number
@@ -20,6 +20,6 @@ export function getPointsOverview() {
   return http.get<unknown, ApiResponse<PointsOverview>>('/user/points/overview')
 }
 
-export function getPointsRecords(params?: PageQuery) {
-  return http.get<unknown, ApiResponse<PageResult<PointsRecordItem>>>('/user/points', { params })
+export function getPointsRecords(params?: Partial<PaginationParams>) {
+  return http.get<unknown, PaginationResult<PointsRecordItem>>('/user/points', { params })
 }

@@ -1,15 +1,15 @@
+import type { PaginationParams, PaginationResult } from '@/types/api'
 import http from './http'
-import type { ApiResponse, PageQuery, PageResult } from '@/types/api'
 
 export interface LoginHistoryItem {
   id: number
-  loginAt: string
   ip: string
-  device: string
-  location: string
-  risk: 'normal' | 'warning'
+  user_agent: string
+  address: string
+  browser: string
+  login_at: string
 }
 
-export function getLoginHistory(params?: PageQuery) {
-  return http.get<unknown, ApiResponse<PageResult<LoginHistoryItem>>>('/user/login-history', { params })
+export function getLoginHistory(params?: Partial<PaginationParams>) {
+  return http.get<unknown, PaginationResult<LoginHistoryItem>>('/v1/user/login-histories', { params })
 }
