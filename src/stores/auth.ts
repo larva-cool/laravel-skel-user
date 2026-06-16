@@ -1,26 +1,22 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { login as loginApi, logout as logoutApi } from '@/api/auth'
-import type { LoginPayload, LoginResult, UserProfile } from '@/types/user'
+import type { LoginPayload, UserProfile } from '@/types/user'
 
 const TOKEN_KEY = 'member_token'
-
-function unwrapLoginResult(response: LoginResult | { data?: LoginResult }): LoginResult {
-  if ('data' in response && response.data) {
-    return response.data
-  }
-
-  return response as LoginResult
-}
+const TOKEN_TYPE_KEY = 'member_token_type'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem(TOKEN_KEY) || '')
+  const tokenType = ref(localStorage.getItem(TOKEN_TYPE_KEY) || 'Bearer')
   const user = ref<UserProfile | null>(null)
   const isAuthenticated = computed(() => Boolean(token.value))
 
-  function setToken(value: string) {
+  function setToken(value: string, type = 'Bearer') {
     token.value = value
+    tokenType.value = type
     localStorage.setItem(TOKEN_KEY, value)
+    localStorage.setItem(TOKEN_TYPE_KEY, type)
   }
 
   function setUser(value: UserProfile | null) {
@@ -29,15 +25,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(payload: LoginPayload) {
     const response = await loginApi(payload)
-    const result = unwrapLoginResult(response)
-    const accessToken = result.access_token || result.token
-
-    if (!accessToken) {
-      throw new Error('登录响应缺少 token')
-    }
-
-    setToken(accessToken)
-    setUser(result.user || null)
+    setToken(response.access_token, response.token_type)
   }
 
   async function logout() {
@@ -45,12 +33,15 @@ export const useAuthStore = defineStore('auth', () => {
       await logoutApi().catch(() => undefined)
     }
     token.value = ''
+    tokenType.value = 'Bearer'
     user.value = null
     localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(TOKEN_TYPE_KEY)
   }
 
   return {
     token,
+    tokenType,
     user,
     isAuthenticated,
     setToken,

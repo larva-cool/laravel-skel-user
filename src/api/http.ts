@@ -11,8 +11,9 @@ const http = axios.create({
 
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = localStorage.getItem('member_token')
+  const tokenType = localStorage.getItem('member_token_type') || 'Bearer'
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+    config.headers.Authorization = `${tokenType} ${token}`
   }
   return config
 })

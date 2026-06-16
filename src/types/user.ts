@@ -11,12 +11,12 @@ export interface UserProfile {
 export interface LoginPayload {
   account: string
   password: string
+  device: string
 }
 
-export interface LoginResult {
-  token?: string
-  access_token?: string
-  token_type?: string
-  expires_in?: number
-  user?: UserProfile
+export interface LoginToken {
+  token_id: number
+  token_type: string
+  access_token: string
+  expires_in: number
 }

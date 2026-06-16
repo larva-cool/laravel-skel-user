@@ -1,17 +1,15 @@
 import http from './http'
 import type { ApiResponse } from '@/types/api'
-import type { LoginPayload, LoginResult, UserProfile } from '@/types/user'
-
-export type LoginResponse = ApiResponse<LoginResult> | LoginResult
+import type { LoginPayload, LoginToken, UserProfile } from '@/types/user'
 
 export function login(payload: LoginPayload) {
-  return http.post<unknown, LoginResponse>('/v1/user/login', payload)
+  return http.post<unknown, LoginToken>('/api/v1/auth/login', payload)
 }
 
 export function logout() {
-  return http.post<unknown, ApiResponse<null>>('/v1/user/logout')
+  return http.delete<unknown, ApiResponse<null>>('/api/v1/auth/tokens')
 }
 
 export function getCurrentUser() {
-  return http.get<unknown, ApiResponse<UserProfile>>('/v1/user')
+  return http.get<unknown, ApiResponse<UserProfile>>('/api/v1/user')
 }
