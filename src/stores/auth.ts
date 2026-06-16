@@ -1,7 +1,7 @@
-import { computed, ref } from 'vue'
-import { defineStore } from 'pinia'
 import { login as loginApi, logout as logoutApi } from '@/api/auth'
 import type { LoginPayload, UserProfile } from '@/types/user'
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
 
 const TOKEN_KEY = 'member_token'
 const TOKEN_TYPE_KEY = 'member_token_type'
@@ -26,6 +26,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(payload: LoginPayload) {
     const response = await loginApi(payload)
     setToken(response.access_token, response.token_type)
+    setUser(response.user)
   }
 
   async function logout() {

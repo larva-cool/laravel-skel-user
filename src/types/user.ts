@@ -18,5 +18,6 @@ export interface LoginToken {
   token_id: number
   token_type: string
   access_token: string
-  expires_in: number
+  expires_in: number,
+  user: UserProfile,
 }

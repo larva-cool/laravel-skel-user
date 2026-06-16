@@ -17,9 +17,8 @@ const form = reactive({
 })
 
 const rules: FormRules = {
-  account: [{ required: true, message: '请输入账号', trigger: 'blur' }],
+  account: [{ required: true, message: '请输入手机号、邮箱或用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  device: [{ required: true, message: '请输入登录设备名称', trigger: 'blur' }],
 }
 
 async function handleLogin() {
@@ -50,9 +49,6 @@ async function handleLogin() {
         </el-form-item>
         <el-form-item label="密码" prop="password">
           <el-input v-model="form.password" type="password" show-password placeholder="请输入登录密码" />
-        </el-form-item>
-        <el-form-item label="登录设备" prop="device">
-          <el-input v-model="form.device" placeholder="例如：PC、H5、Android" />
         </el-form-item>
         <el-button type="primary" size="large" class="login-button" :loading="loading" @click="handleLogin">
           登录会员中心
