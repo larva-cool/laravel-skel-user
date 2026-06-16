@@ -1,30 +1,45 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import type { LoginHistoryItem } from '@/api/history'
+import { getLoginHistory, type LoginHistoryItem } from '@/api/history'
+import { onMounted, reactive, ref } from 'vue'
 
-const rows = ref<LoginHistoryItem[]>([
-  {
-    id: 10000010,
-    ip: '222.135.231.215',
-    user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/149.0.0.0 Safari/537.36',
-    address: '中国 山东 济南 370100',
-    browser: 'Chrome',
-    login_at: '2026-06-16 16:16:46',
-  },
-  {
-    id: 10000009,
-    ip: '222.135.231.215',
-    user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Trae/1.107.1 Chrome/142.0.7444.235',
-    address: '中国 山东 济南 370100',
-    browser: 'Chrome',
-    login_at: '2026-06-16 16:07:30',
-  },
-])
+const rows = ref<LoginHistoryItem[]>([])
+const loading = ref(false)
 
 const pagination = reactive({
   currentPage: 1,
   pageSize: 15,
-  total: 4,
+  total: 0,
+})
+
+async function fetchLoginHistory() {
+  loading.value = true
+  try {
+    const response = await getLoginHistory({
+      page: pagination.currentPage,
+      per_page: pagination.pageSize,
+    })
+    rows.value = response.data
+    pagination.currentPage = response.meta.current_page
+    pagination.pageSize = response.meta.per_page
+    pagination.total = response.meta.total
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleCurrentChange(page: number) {
+  pagination.currentPage = page
+  fetchLoginHistory()
+}
+
+function handleSizeChange(pageSize: number) {
+  pagination.pageSize = pageSize
+  pagination.currentPage = 1
+  fetchLoginHistory()
+}
+
+onMounted(() => {
+  fetchLoginHistory()
 })
 </script>
 
@@ -36,7 +51,7 @@ const pagination = reactive({
     </div>
 
     <el-card class="content-card">
-      <el-table :data="rows">
+      <el-table v-loading="loading" :data="rows" empty-text="暂无登录历史">
         <el-table-column prop="login_at" label="登录时间" width="180" />
         <el-table-column prop="ip" label="IP" width="150" />
         <el-table-column prop="browser" label="浏览器" width="120" />
@@ -46,11 +61,13 @@ const pagination = reactive({
 
       <div class="pagination-bar">
         <el-pagination
-          v-model:current-page="pagination.currentPage"
-          v-model:page-size="pagination.pageSize"
+          :current-page="pagination.currentPage"
+          :page-size="pagination.pageSize"
           layout="total, prev, pager, next, sizes"
           :total="pagination.total"
           :page-sizes="[15, 30, 50, 100]"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
         />
       </div>
     </el-card>

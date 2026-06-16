@@ -31,7 +31,7 @@ async function handleLogout() {
           <el-dropdown>
             <el-button class="user-button">
               <UserRound :size="18" />
-              {{ authStore.user?.nickname || '会员用户' }}
+              {{ authStore.user?.name || authStore.user?.username || '会员用户' }}
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>

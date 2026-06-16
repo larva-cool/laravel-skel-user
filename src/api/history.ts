@@ -11,5 +11,5 @@ export interface LoginHistoryItem {
 }
 
 export function getLoginHistory(params?: Partial<PaginationParams>) {
-  return http.get<unknown, PaginationResult<LoginHistoryItem>>('/v1/user/login-histories', { params })
+  return http.get<unknown, PaginationResult<LoginHistoryItem>>('/api/v1/user/login-histories', { params })
 }
