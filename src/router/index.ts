@@ -12,6 +12,7 @@ import LoginHistoryView from '@/views/LoginHistoryView.vue'
 import InviteRecordsView from '@/views/InviteRecordsView.vue'
 import PointsView from '@/views/PointsView.vue'
 import FeedbackView from '@/views/FeedbackView.vue'
+import TokensView from '@/views/TokensView.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -40,6 +41,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'invites', name: 'invites', component: InviteRecordsView },
       { path: 'points', name: 'points', component: PointsView },
       { path: 'feedback', name: 'feedback', component: FeedbackView },
+      { path: 'tokens', name: 'tokens', component: TokensView },
     ],
   },
 ]

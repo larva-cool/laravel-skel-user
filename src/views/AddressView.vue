@@ -205,9 +205,15 @@ onMounted(() => {
       </el-table>
 
       <div class="pagination-bar">
-        <el-pagination :current-page="pagination.currentPage" :page-size="pagination.pageSize"
-          layout="total, prev, pager, next, sizes" :total="pagination.total" :page-sizes="[15, 30, 50, 100]"
-          @current-change="handleCurrentChange" @size-change="handleSizeChange" />
+        <el-pagination
+          :current-page="pagination.currentPage"
+          :page-size="pagination.pageSize"
+          layout="total, prev, pager, next, sizes"
+          :total="pagination.total"
+          :page-sizes="[15, 30, 50, 100]"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
+        />
       </div>
     </el-card>
 
@@ -220,8 +226,14 @@ onMounted(() => {
           <el-input v-model="form.phone" placeholder="请输入手机号" />
         </el-form-item>
         <el-form-item label="省市区" prop="province">
-          <el-cascader v-model="areaPath" :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }" clearable
-            filterable placeholder="请选择省市区" @change="handleAreaChange" />
+          <el-cascader
+            v-model="areaPath"
+            :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }"
+            clearable
+            filterable
+            placeholder="请选择省市区"
+            @change="handleAreaChange"
+          />
           <div v-if="editingId && form.province" class="current-area">
             当前地区：{{ form.province }} {{ form.city }} {{ form.district }}，如需修改请重新选择
           </div>
