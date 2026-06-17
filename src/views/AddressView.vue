@@ -78,7 +78,12 @@ function handleEdit(row: AddressItem) {
 }
 
 async function submitAddress() {
-  await formRef.value?.validate()
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+
   submitting.value = true
   try {
     if (editingId.value) {
