@@ -6,10 +6,12 @@ export interface UserGender {
 export interface UserProfile {
   id: number
   username: string
-  email: string
-  phone: string
+  email: string | null
+  phone: string | null
   name: string
   avatar: string
+  is_vip: boolean
+  is_password: boolean
   gender: UserGender
   birthday: string
   website: string

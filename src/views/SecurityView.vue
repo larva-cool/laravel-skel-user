@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { changePassword, changePhone, sendSecuritySmsCaptcha } from '@/api/security'
+import { changeEmail, changePassword, changePhone, sendSecurityMailCaptcha, sendSecuritySmsCaptcha } from '@/api/security'
+import { useAuthStore } from '@/stores/auth'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+
+const authStore = useAuthStore()
 
 const passwordDialogVisible = ref(false)
 const passwordLoading = ref(false)
@@ -14,15 +17,16 @@ const phoneCountdown = ref(0)
 const phoneFormRef = ref<FormInstance>()
 let phoneCountdownTimer: number | undefined
 
-const passwordForm = reactive({
-  old_password: '',
-  password: '',
-})
+const emailDialogVisible = ref(false)
+const emailLoading = ref(false)
+const emailCaptchaLoading = ref(false)
+const emailCountdown = ref(0)
+const emailFormRef = ref<FormInstance>()
+let emailCountdownTimer: number | undefined
 
-const phoneForm = reactive({
-  phone: '',
-  verify_code: '',
-})
+const passwordForm = reactive({ old_password: '', password: '' })
+const phoneForm = reactive({ phone: '', verify_code: '' })
+const emailForm = reactive({ email: '', verify_code: '' })
 
 const passwordRules: FormRules = {
   old_password: [{ required: true, message: '请输入旧密码', trigger: 'blur' }],
@@ -34,13 +38,40 @@ const phoneRules: FormRules = {
   verify_code: [{ required: true, message: '请输入短信验证码', trigger: 'blur' }],
 }
 
-const items = [
-  { title: '登录密码', desc: '建议定期修改密码，提高账户安全性', status: '已设置', type: 'success' },
-  { title: '绑定手机号', desc: '用于登录验证和安全通知', status: '已绑定', type: 'success' },
-  { title: '绑定邮箱', desc: '用于找回密码和接收重要通知', status: '待完善', type: 'warning' },
-]
+const emailRules: FormRules = {
+  email: [{ required: true, message: '请输入新邮箱', trigger: 'blur' }],
+  verify_code: [{ required: true, message: '请输入邮箱验证码', trigger: 'blur' }],
+}
+
+const items = computed(() => {
+  const user = authStore.user
+  const hasPhone = Boolean(user?.phone)
+  const hasEmail = Boolean(user?.email)
+
+  return [
+    {
+      title: '登录密码',
+      desc: '建议定期修改密码，提高账户安全性',
+      status: user?.is_password ? '已设置' : '未设置',
+      type: user?.is_password ? 'success' : 'warning',
+    },
+    {
+      title: '绑定手机号',
+      desc: '用于登录验证和安全通知',
+      status: hasPhone ? '已绑定' : '未绑定',
+      type: hasPhone ? 'success' : 'warning',
+    },
+    {
+      title: '绑定邮箱',
+      desc: '用于找回密码和接收重要通知',
+      status: hasEmail ? '已绑定' : '未绑定',
+      type: hasEmail ? 'success' : 'warning',
+    },
+  ]
+})
 
 const phoneCaptchaButtonText = computed(() => (phoneCountdown.value > 0 ? `${phoneCountdown.value}s 后重试` : '获取验证码'))
+const emailCaptchaButtonText = computed(() => (emailCountdown.value > 0 ? `${emailCountdown.value}s 后重试` : '获取验证码'))
 
 function resetPasswordForm() {
   passwordForm.old_password = ''
@@ -54,6 +85,12 @@ function resetPhoneForm() {
   phoneFormRef.value?.clearValidate()
 }
 
+function resetEmailForm() {
+  emailForm.email = ''
+  emailForm.verify_code = ''
+  emailFormRef.value?.clearValidate()
+}
+
 function startPhoneCountdown(seconds: number) {
   phoneCountdown.value = seconds
   window.clearInterval(phoneCountdownTimer)
@@ -65,28 +102,36 @@ function startPhoneCountdown(seconds: number) {
   }, 1000)
 }
 
+function startEmailCountdown(seconds: number) {
+  emailCountdown.value = seconds
+  window.clearInterval(emailCountdownTimer)
+  emailCountdownTimer = window.setInterval(() => {
+    emailCountdown.value -= 1
+    if (emailCountdown.value <= 0) {
+      window.clearInterval(emailCountdownTimer)
+    }
+  }, 1000)
+}
+
 function handleAction(title: string) {
   if (title === '登录密码') {
     passwordDialogVisible.value = true
     return
   }
-
   if (title === '绑定手机号') {
     phoneDialogVisible.value = true
     return
   }
-
-  ElMessage.info(`${title} 功能已预留，待接口接入`)
+  if (title === '绑定邮箱') {
+    emailDialogVisible.value = true
+  }
 }
 
 async function submitPassword() {
   await passwordFormRef.value?.validate()
   passwordLoading.value = true
   try {
-    const response = await changePassword({
-      old_password: passwordForm.old_password,
-      password: passwordForm.password,
-    })
+    const response = await changePassword(passwordForm)
     ElMessage.success(response.message || '密码修改成功')
     passwordDialogVisible.value = false
     resetPasswordForm()
@@ -100,14 +145,11 @@ async function sendPhoneCaptcha() {
     ElMessage.warning('请先输入新手机号')
     return
   }
-
   phoneCaptchaLoading.value = true
   try {
     const response = await sendSecuritySmsCaptcha({ phone: phoneForm.phone, scene: 'login' })
     startPhoneCountdown(response.wait_time)
-    if (response.verify_code) {
-      phoneForm.verify_code = response.verify_code
-    }
+    if (response.verify_code) phoneForm.verify_code = response.verify_code
     ElMessage.success('验证码已发送')
   } finally {
     phoneCaptchaLoading.value = false
@@ -118,10 +160,7 @@ async function submitPhone() {
   await phoneFormRef.value?.validate()
   phoneLoading.value = true
   try {
-    const response = await changePhone({
-      phone: phoneForm.phone,
-      verify_code: phoneForm.verify_code,
-    })
+    const response = await changePhone(phoneForm)
     ElMessage.success(response.message || '手机修改完成')
     phoneDialogVisible.value = false
     resetPhoneForm()
@@ -130,8 +169,44 @@ async function submitPhone() {
   }
 }
 
+async function sendEmailCaptcha() {
+  if (!emailForm.email) {
+    ElMessage.warning('请先输入新邮箱')
+    return
+  }
+  emailCaptchaLoading.value = true
+  try {
+    const response = await sendSecurityMailCaptcha({ email: emailForm.email })
+    startEmailCountdown(response.wait_time)
+    if (response.verify_code) emailForm.verify_code = response.verify_code
+    ElMessage.success('验证码已发送')
+  } finally {
+    emailCaptchaLoading.value = false
+  }
+}
+
+async function submitEmail() {
+  await emailFormRef.value?.validate()
+  emailLoading.value = true
+  try {
+    const response = await changeEmail(emailForm)
+    ElMessage.success(response.message || '邮箱修改完成')
+    emailDialogVisible.value = false
+    resetEmailForm()
+  } finally {
+    emailLoading.value = false
+  }
+}
+
+onMounted(() => {
+  if (!authStore.user && authStore.token) {
+    authStore.fetchCurrentUser()
+  }
+})
+
 onBeforeUnmount(() => {
   window.clearInterval(phoneCountdownTimer)
+  window.clearInterval(emailCountdownTimer)
 })
 </script>
 
@@ -188,6 +263,27 @@ onBeforeUnmount(() => {
       <template #footer>
         <el-button @click="phoneDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="phoneLoading" @click="submitPhone">确认修改</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="emailDialogVisible" title="修改绑定邮箱" width="420px" @closed="resetEmailForm">
+      <el-form ref="emailFormRef" :model="emailForm" :rules="emailRules" label-position="top">
+        <el-form-item label="新邮箱" prop="email">
+          <el-input v-model="emailForm.email" placeholder="请输入新邮箱" />
+        </el-form-item>
+        <el-form-item label="邮箱验证码" prop="verify_code">
+          <el-input v-model="emailForm.verify_code" placeholder="请输入邮箱验证码">
+            <template #append>
+              <el-button :loading="emailCaptchaLoading" :disabled="emailCountdown > 0" @click="sendEmailCaptcha">
+                {{ emailCaptchaButtonText }}
+              </el-button>
+            </template>
+          </el-input>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="emailDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="emailLoading" @click="submitEmail">确认修改</el-button>
       </template>
     </el-dialog>
   </div>

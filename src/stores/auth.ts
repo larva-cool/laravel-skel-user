@@ -1,4 +1,4 @@
-import { login as loginApi, logout as logoutApi, phoneLogin as phoneLoginApi } from '@/api/auth'
+import { getCurrentUser, login as loginApi, logout as logoutApi, phoneLogin as phoneLoginApi } from '@/api/auth'
 import type { LoginPayload, PhoneLoginPayload, UserProfile } from '@/types/user'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -35,6 +35,13 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(response.user)
   }
 
+  async function fetchCurrentUser() {
+    const response = await getCurrentUser()
+    if (response.data) {
+      setUser(response.data)
+    }
+  }
+
   async function logout() {
     if (token.value) {
       await logoutApi().catch(() => undefined)
@@ -55,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
     setUser,
     login,
     phoneLogin,
+    fetchCurrentUser,
     logout,
   }
 })
