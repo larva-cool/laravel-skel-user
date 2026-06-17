@@ -47,3 +47,7 @@ export function updateAddress(id: number, payload: AddressPayload) {
 export function deleteAddress(id: number) {
   return http.delete<unknown, void>(`/api/v1/user/address/${id}`)
 }
+
+export function setDefaultAddress(id: number) {
+  return http.put<unknown, AddressItem>(`/api/v1/user/address/${id}/default`)
+}

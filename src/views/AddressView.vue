@@ -1,7 +1,19 @@
 <script setup lang="ts">
-import { createAddress, deleteAddress, getAddresses, updateAddress, type AddressItem, type AddressPayload } from '@/api/address'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { createAddress, deleteAddress, getAddresses, setDefaultAddress, updateAddress, type AddressItem, type AddressPayload } from '@/api/address'
+import { getAreas } from '@/api/common'
+import { ElMessage, ElMessageBox, type FormInstance, type FormItemRule, type FormRules } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
+
+interface AreaOption {
+  value: number
+  label: string
+  leaf: boolean
+}
+
+interface CascaderNode {
+  value?: number
+  level: number
+}
 
 const addresses = ref<AddressItem[]>([])
 const loading = ref(false)
@@ -9,6 +21,8 @@ const dialogVisible = ref(false)
 const submitting = ref(false)
 const editingId = ref<number | null>(null)
 const formRef = ref<FormInstance>()
+const areaPath = ref<number[]>([])
+const areaNameMap = new Map<number, string>()
 
 const pagination = reactive({
   currentPage: 1,
@@ -26,17 +40,37 @@ const form = reactive<AddressPayload>({
   is_default: false,
 })
 
+const validateArea: FormItemRule['validator'] = (_rule, _value, callback) => {
+  if (!form.province || !form.city || !form.district) {
+    callback(new Error('请选择省市区'))
+    return
+  }
+  callback()
+}
+
 const rules: FormRules = {
   name: [{ required: true, message: '请输入收货人', trigger: 'blur' }],
   phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }],
-  province: [{ required: true, message: '请输入省份', trigger: 'blur' }],
-  city: [{ required: true, message: '请输入城市', trigger: 'blur' }],
-  district: [{ required: true, message: '请输入区县', trigger: 'blur' }],
+  province: [{ validator: validateArea, trigger: 'change' }],
   address: [{ required: true, message: '请输入详细地址', trigger: 'blur' }],
+}
+
+async function lazyLoadAreas(node: CascaderNode, resolve: (nodes: AreaOption[]) => void) {
+  const areas = await getAreas(node.level === 0 ? undefined : node.value)
+  areas.forEach((area) => areaNameMap.set(area.id, area.name))
+  resolve(areas.map((area) => ({ value: area.id, label: area.name, leaf: node.level >= 2 })))
+}
+
+function handleAreaChange(values: number[]) {
+  form.province = areaNameMap.get(values[0]) || ''
+  form.city = areaNameMap.get(values[1]) || ''
+  form.district = areaNameMap.get(values[2]) || ''
+  formRef.value?.validateField('province')
 }
 
 function resetForm() {
   editingId.value = null
+  areaPath.value = []
   form.name = ''
   form.phone = ''
   form.province = ''
@@ -70,6 +104,7 @@ function handleAdd() {
 
 function handleEdit(row: AddressItem) {
   editingId.value = row.id
+  areaPath.value = []
   form.name = row.name
   form.phone = String(row.phone)
   form.province = row.province
@@ -105,15 +140,7 @@ async function submitAddress() {
 }
 
 async function handleSetDefault(row: AddressItem) {
-  await updateAddress(row.id, {
-    name: row.name,
-    phone: String(row.phone),
-    province: row.province,
-    city: row.city,
-    district: row.district,
-    address: row.address,
-    is_default: true,
-  })
+  await setDefaultAddress(row.id)
   ElMessage.success('默认地址设置成功')
   fetchAddresses()
 }
@@ -198,17 +225,19 @@ onMounted(() => {
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="form.phone" placeholder="请输入手机号" />
         </el-form-item>
-        <div class="form-grid">
-          <el-form-item label="省份" prop="province">
-            <el-input v-model="form.province" placeholder="请输入省份" />
-          </el-form-item>
-          <el-form-item label="城市" prop="city">
-            <el-input v-model="form.city" placeholder="请输入城市" />
-          </el-form-item>
-          <el-form-item label="区县" prop="district">
-            <el-input v-model="form.district" placeholder="请输入区县" />
-          </el-form-item>
-        </div>
+        <el-form-item label="省市区" prop="province">
+          <el-cascader
+            v-model="areaPath"
+            :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }"
+            clearable
+            filterable
+            placeholder="请选择省市区"
+            @change="handleAreaChange"
+          />
+          <div v-if="editingId && form.province" class="current-area">
+            当前地区：{{ form.province }} {{ form.city }} {{ form.district }}，如需修改请重新选择
+          </div>
+        </el-form-item>
         <el-form-item label="详细地址" prop="address">
           <el-input v-model="form.address" type="textarea" :rows="3" placeholder="请输入街道、门牌号等详细地址" />
         </el-form-item>
@@ -238,20 +267,16 @@ onMounted(() => {
   margin-top: 18px;
 }
 
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+.current-area {
+  margin-top: 8px;
+  color: var(--app-muted);
+  font-size: 13px;
 }
 
 @media (max-width: 768px) {
   .page-heading {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
   }
 }
 </style>
