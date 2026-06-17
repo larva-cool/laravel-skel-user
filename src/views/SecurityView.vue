@@ -161,6 +161,7 @@ async function submitPhone() {
   phoneLoading.value = true
   try {
     const response = await changePhone(phoneForm)
+    await authStore.fetchCurrentUser()
     ElMessage.success(response.message || '手机修改完成')
     phoneDialogVisible.value = false
     resetPhoneForm()
@@ -190,6 +191,7 @@ async function submitEmail() {
   emailLoading.value = true
   try {
     const response = await changeEmail(emailForm)
+    await authStore.fetchCurrentUser()
     ElMessage.success(response.message || '邮箱修改完成')
     emailDialogVisible.value = false
     resetEmailForm()
