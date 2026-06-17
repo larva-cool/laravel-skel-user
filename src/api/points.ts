@@ -17,9 +17,9 @@ export interface PointsRecordItem {
 }
 
 export function getPointsOverview() {
-  return http.get<unknown, ApiResponse<PointsOverview>>('/user/points/overview')
+  return http.get<unknown, ApiResponse<PointsOverview>>('/api/v1/user/points/overview')
 }
 
 export function getPointsRecords(params?: Partial<PaginationParams>) {
-  return http.get<unknown, PaginationResult<PointsRecordItem>>('/user/points', { params })
+  return http.get<unknown, PaginationResult<PointsRecordItem>>('/api/v1/user/points', { params })
 }
