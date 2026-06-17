@@ -23,6 +23,7 @@ const form = reactive<AddressPayload>({
   city: '',
   district: '',
   address: '',
+  is_default: false,
 })
 
 const rules: FormRules = {
@@ -42,6 +43,7 @@ function resetForm() {
   form.city = ''
   form.district = ''
   form.address = ''
+  form.is_default = false
   formRef.value?.clearValidate()
 }
 
@@ -74,6 +76,7 @@ function handleEdit(row: AddressItem) {
   form.city = row.city
   form.district = row.district
   form.address = row.address
+  form.is_default = row.is_default
   dialogVisible.value = true
 }
 
@@ -99,6 +102,20 @@ async function submitAddress() {
   } finally {
     submitting.value = false
   }
+}
+
+async function handleSetDefault(row: AddressItem) {
+  await updateAddress(row.id, {
+    name: row.name,
+    phone: String(row.phone),
+    province: row.province,
+    city: row.city,
+    district: row.district,
+    address: row.address,
+    is_default: true,
+  })
+  ElMessage.success('默认地址设置成功')
+  fetchAddresses()
 }
 
 async function handleDelete(row: AddressItem) {
@@ -149,7 +166,7 @@ onMounted(() => {
         <el-table-column label="默认" width="100">
           <template #default="{ row }">
             <el-tag v-if="row.is_default" type="success">默认</el-tag>
-            <span v-else class="muted-text">否</span>
+            <el-button v-else link type="primary" @click="handleSetDefault(row)">设为默认</el-button>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="150" fixed="right">
@@ -161,15 +178,9 @@ onMounted(() => {
       </el-table>
 
       <div class="pagination-bar">
-        <el-pagination
-          :current-page="pagination.currentPage"
-          :page-size="pagination.pageSize"
-          layout="total, prev, pager, next, sizes"
-          :total="pagination.total"
-          :page-sizes="[15, 30, 50, 100]"
-          @current-change="handleCurrentChange"
-          @size-change="handleSizeChange"
-        />
+        <el-pagination :current-page="pagination.currentPage" :page-size="pagination.pageSize"
+          layout="total, prev, pager, next, sizes" :total="pagination.total" :page-sizes="[15, 30, 50, 100]"
+          @current-change="handleCurrentChange" @size-change="handleSizeChange" />
       </div>
     </el-card>
 
@@ -194,6 +205,9 @@ onMounted(() => {
         </div>
         <el-form-item label="详细地址" prop="address">
           <el-input v-model="form.address" type="textarea" :rows="3" placeholder="请输入街道、门牌号等详细地址" />
+        </el-form-item>
+        <el-form-item label="默认地址">
+          <el-switch v-model="form.is_default" active-text="设为默认" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -224,9 +238,6 @@ onMounted(() => {
   gap: 12px;
 }
 
-.muted-text {
-  color: var(--app-muted);
-}
 
 @media (max-width: 768px) {
   .page-heading {

@@ -25,6 +25,7 @@ export interface AddressPayload {
   city: string
   district: string
   address: string
+  is_default: boolean
 }
 
 export function getAddresses(params?: Partial<PaginationParams>) {
