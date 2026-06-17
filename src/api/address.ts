@@ -15,7 +15,7 @@ export interface AddressItem {
   created_at: string
   updated_at: string
   full_address: string
-  phone_display: string
+  phone_text: string
 }
 
 export interface AddressPayload {
