@@ -178,9 +178,15 @@ onMounted(() => {
       </el-table>
 
       <div class="pagination-bar">
-        <el-pagination :current-page="pagination.currentPage" :page-size="pagination.pageSize"
-          layout="total, prev, pager, next, sizes" :total="pagination.total" :page-sizes="[15, 30, 50, 100]"
-          @current-change="handleCurrentChange" @size-change="handleSizeChange" />
+        <el-pagination
+          :current-page="pagination.currentPage"
+          :page-size="pagination.pageSize"
+          layout="total, prev, pager, next, sizes"
+          :total="pagination.total"
+          :page-sizes="[15, 30, 50, 100]"
+          @current-change="handleCurrentChange"
+          @size-change="handleSizeChange"
+        />
       </div>
     </el-card>
 
@@ -237,7 +243,6 @@ onMounted(() => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-
 
 @media (max-width: 768px) {
   .page-heading {
