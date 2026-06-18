@@ -14,6 +14,9 @@ export interface UserProfile {
   is_password: boolean
   gender: UserGender
   birthday: string
+  province_id: number | null
+  city_id: number | null
+  district_id: number | null
   website: string
   intro: string
   bio: string

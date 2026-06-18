@@ -1,8 +1,20 @@
 <script setup lang="ts">
+import { getAreas } from '@/api/common'
 import { getProfile, updateAvatar, updateProfile, type UpdateAvatarResponse } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
+
+interface AreaOption {
+  value: number
+  label: string
+  leaf: boolean
+}
+
+interface CascaderNode {
+  value?: number
+  level: number
+}
 
 const authStore = useAuthStore()
 const loading = ref(false)
@@ -10,9 +22,16 @@ const submitting = ref(false)
 const avatarLoading = ref(false)
 const formRef = ref<FormInstance>()
 const avatarUrl = ref('')
+const areaPath = ref<number[]>([])
+const areaNameMap = new Map<number, string>()
 
 const form = reactive({
   name: '',
+  gender: null as number | null,
+  birthday: '',
+  province_id: null as number | null,
+  city_id: null as number | null,
+  district_id: null as number | null,
   intro: '',
   bio: '',
   website: '',
@@ -22,12 +41,43 @@ const rules: FormRules = {
   name: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
 }
 
+async function lazyLoadAreas(node: CascaderNode, resolve: (nodes: AreaOption[]) => void) {
+  const areas = await getAreas(node.level === 0 ? undefined : node.value)
+  areas.forEach((area) => areaNameMap.set(area.id, area.name))
+  resolve(areas.map((area) => ({ value: area.id, label: area.name, leaf: node.level >= 2 })))
+}
+
+function handleAreaChange(values: number[]) {
+  form.province_id = values[0] || null
+  form.city_id = values[1] || null
+  form.district_id = values[2] || null
+}
+
 async function fetchProfile() {
   loading.value = true
   try {
     const user = await getProfile()
     if (user) {
       form.name = user.name || ''
+      form.gender = user.gender?.value
+      form.birthday = user.birthday || ''
+      form.province_id = user.province_id
+      form.city_id = user.city_id
+      form.district_id = user.district_id
+
+      // 设置级联选择器的当前值
+      const path: number[] = []
+      if (user.province_id) {
+        path.push(user.province_id)
+        if (user.city_id) {
+          path.push(user.city_id)
+          if (user.district_id) {
+            path.push(user.district_id)
+          }
+        }
+      }
+      areaPath.value = path
+
       form.intro = user.intro || ''
       form.bio = user.bio || ''
       form.website = user.website || ''
@@ -50,8 +100,18 @@ async function saveProfile() {
 
   submitting.value = true
   try {
+    const genderLabelMap: Record<number, string> = {
+      0: '保密',
+      1: '男',
+      2: '女',
+    }
     const user = await updateProfile({
       name: form.name,
+      gender: form.gender != null ? { label: genderLabelMap[form.gender] || '保密', value: form.gender } : undefined,
+      birthday: form.birthday,
+      province_id: form.province_id,
+      city_id: form.city_id,
+      district_id: form.district_id,
       intro: form.intro,
       bio: form.bio,
       website: form.website,
@@ -127,6 +187,24 @@ onMounted(() => {
 
         <el-form-item label="昵称" prop="name">
           <el-input v-model="form.name" placeholder="请输入昵称" maxlength="20" show-word-limit />
+        </el-form-item>
+
+        <el-form-item label="性别">
+          <el-select v-model="form.gender" placeholder="请选择性别">
+            <el-option label="保密" :value="0" />
+            <el-option label="男" :value="1" />
+            <el-option label="女" :value="2" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="生日">
+          <el-date-picker v-model="form.birthday" type="date" placeholder="请选择生日" value-format="YYYY-MM-DD" />
+        </el-form-item>
+
+        <el-form-item label="所在地区">
+          <el-cascader
+            v-model="areaPath" :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }" clearable
+            filterable placeholder="请选择省市区" style="width: 100%" @change="handleAreaChange" />
         </el-form-item>
 
         <el-form-item label="简介">
