@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { changeEmail, changePassword, changePhone, sendSecurityMailCaptcha, sendSecuritySmsCaptcha } from '@/api/security'
+import { updateUsername } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
@@ -24,9 +25,14 @@ const emailCountdown = ref(0)
 const emailFormRef = ref<FormInstance>()
 let emailCountdownTimer: number | undefined
 
+const usernameDialogVisible = ref(false)
+const usernameLoading = ref(false)
+const usernameFormRef = ref<FormInstance>()
+
 const passwordForm = reactive({ old_password: '', password: '' })
 const phoneForm = reactive({ phone: '', verify_code: '' })
 const emailForm = reactive({ email: '', verify_code: '' })
+const usernameForm = reactive({ username: '' })
 
 const passwordRules: FormRules = {
   old_password: [{ required: true, message: '请输入旧密码', trigger: 'blur' }],
@@ -43,12 +49,27 @@ const emailRules: FormRules = {
   verify_code: [{ required: true, message: '请输入邮箱验证码', trigger: 'blur' }],
 }
 
+const usernameRules: FormRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '用户名长度在 3 到 20 个字符', trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' },
+  ],
+}
+
 const items = computed(() => {
   const user = authStore.user
   const hasPhone = Boolean(user?.phone)
   const hasEmail = Boolean(user?.email)
+  const hasUsername = Boolean(user?.username)
 
   return [
+    {
+      title: '用户名',
+      desc: '用于登录和展示个人标识',
+      status: hasUsername ? user.username : '未设置',
+      type: hasUsername ? 'success' : 'warning',
+    },
     {
       title: '登录密码',
       desc: '建议定期修改密码，提高账户安全性',
@@ -91,6 +112,11 @@ function resetEmailForm() {
   emailFormRef.value?.clearValidate()
 }
 
+function resetUsernameForm() {
+  usernameForm.username = ''
+  usernameFormRef.value?.clearValidate()
+}
+
 function startPhoneCountdown(seconds: number) {
   phoneCountdown.value = seconds
   window.clearInterval(phoneCountdownTimer)
@@ -114,14 +140,21 @@ function startEmailCountdown(seconds: number) {
 }
 
 function handleAction(title: string) {
+  if (title === '用户名') {
+    usernameDialogVisible.value = true
+    return
+  }
+
   if (title === '登录密码') {
     passwordDialogVisible.value = true
     return
   }
+
   if (title === '绑定手机号') {
     phoneDialogVisible.value = true
     return
   }
+
   if (title === '绑定邮箱') {
     emailDialogVisible.value = true
   }
@@ -197,6 +230,20 @@ async function submitEmail() {
     resetEmailForm()
   } finally {
     emailLoading.value = false
+  }
+}
+
+async function submitUsername() {
+  await usernameFormRef.value?.validate()
+  usernameLoading.value = true
+  try {
+    const response = await updateUsername(usernameForm)
+    await authStore.fetchCurrentUser()
+    ElMessage.success(response.message || '用户名修改成功')
+    usernameDialogVisible.value = false
+    resetUsernameForm()
+  } finally {
+    usernameLoading.value = false
   }
 }
 
@@ -286,6 +333,18 @@ onBeforeUnmount(() => {
       <template #footer>
         <el-button @click="emailDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="emailLoading" @click="submitEmail">确认修改</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="usernameDialogVisible" title="修改用户名" width="420px" @closed="resetUsernameForm">
+      <el-form ref="usernameFormRef" :model="usernameForm" :rules="usernameRules" label-position="top">
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="usernameForm.username" placeholder="请输入新用户名" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="usernameDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="usernameLoading" @click="submitUsername">确认修改</el-button>
       </template>
     </el-dialog>
   </div>
