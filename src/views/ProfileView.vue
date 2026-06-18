@@ -14,6 +14,7 @@ interface AreaOption {
 interface CascaderNode {
   value?: number
   level: number
+  leaf?: boolean
 }
 
 const authStore = useAuthStore()
@@ -44,7 +45,19 @@ const rules: FormRules = {
 async function lazyLoadAreas(node: CascaderNode, resolve: (nodes: AreaOption[]) => void) {
   const areas = await getAreas(node.level === 0 ? undefined : node.value)
   areas.forEach((area) => areaNameMap.set(area.id, area.name))
-  resolve(areas.map((area) => ({ value: area.id, label: area.name, leaf: node.level >= 2 })))
+
+  // 如果当前节点没有子级，设置为叶子节点可以选中
+  if (areas.length === 0) {
+    node.leaf = true
+    return resolve([])
+  }
+
+  // 子节点如果是第三级（区）则设置为叶子节点
+  resolve(areas.map((area) => ({
+    value: area.id,
+    label: area.name,
+    leaf: node.level >= 2
+  })))
 }
 
 function handleAreaChange(values: number[]) {
@@ -98,16 +111,21 @@ async function saveProfile() {
     return
   }
 
+  // 校验性别字段类型
+  if (form.gender != null && !Number.isInteger(form.gender)) {
+    ElMessage.error('性别数据格式错误，请重新选择')
+    return
+  }
+  if (form.gender != null && ![0, 1, 2].includes(form.gender)) {
+    ElMessage.error('请选择合法的性别选项')
+    return
+  }
+
   submitting.value = true
   try {
-    const genderLabelMap: Record<number, string> = {
-      0: '保密',
-      1: '男',
-      2: '女',
-    }
     const user = await updateProfile({
       name: form.name,
-      gender: form.gender != null ? { label: genderLabelMap[form.gender] || '保密', value: form.gender } : undefined,
+      gender: form.gender,
       birthday: form.birthday,
       province_id: form.province_id,
       city_id: form.city_id,
@@ -175,8 +193,7 @@ onMounted(() => {
             <el-avatar :size="80" :src="avatarUrl">
               {{ authStore.user?.name?.charAt(0) || '会' }}
             </el-avatar>
-            <el-upload
-              class="avatar-uploader" :show-file-list="false" :before-upload="handleAvatarUpload"
+            <el-upload class="avatar-uploader" :show-file-list="false" :before-upload="handleAvatarUpload"
               accept="image/*">
               <el-button v-loading="avatarLoading" type="primary">
                 更换头像
@@ -202,14 +219,12 @@ onMounted(() => {
         </el-form-item>
 
         <el-form-item label="所在地区">
-          <el-cascader
-            v-model="areaPath" :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }" clearable
+          <el-cascader v-model="areaPath" :props="{ lazy: true, lazyLoad: lazyLoadAreas, emitPath: true }" clearable
             filterable placeholder="请选择省市区" style="width: 100%" @change="handleAreaChange" />
         </el-form-item>
 
         <el-form-item label="简介">
-          <el-input
-            v-model="form.intro" type="textarea" :rows="2" placeholder="简单介绍自己" maxlength="50"
+          <el-input v-model="form.intro" type="textarea" :rows="2" placeholder="简单介绍自己" maxlength="50"
             show-word-limit />
         </el-form-item>
 

@@ -12,7 +12,11 @@ export function getProfile() {
   return http.get<unknown, UserProfile>('/api/v1/user')
 }
 
-export function updateProfile(payload: Partial<UserProfile>) {
+export interface UpdateProfilePayload extends Omit<Partial<UserProfile>, 'gender'> {
+  gender?: number | null
+}
+
+export function updateProfile(payload: UpdateProfilePayload) {
   return http.post<unknown, UserProfile>('/api/v1/user/profile', payload)
 }
 
