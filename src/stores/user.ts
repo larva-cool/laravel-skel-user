@@ -7,13 +7,13 @@ export const useUserStore = defineStore('user', () => {
   const profile = ref<UserProfile | null>(null)
 
   async function fetchProfile() {
-    const response = await getProfile()
-    profile.value = response.data
+    const user = await getProfile()
+    profile.value = user
   }
 
   async function saveProfile(payload: Partial<UserProfile>) {
-    const response = await updateProfile(payload)
-    profile.value = response.data
+    const user = await updateProfile(payload)
+    profile.value = user
   }
 
   return {

@@ -1,51 +1,41 @@
 <script setup lang="ts">
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { onMounted, reactive, ref } from 'vue'
-import { getProfile, updateProfile } from '@/api/user'
+import { getProfile, updateAvatar, updateProfile, type UpdateAvatarResponse } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
+import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
+import { onMounted, reactive, ref } from 'vue'
 
 const authStore = useAuthStore()
 const loading = ref(false)
 const submitting = ref(false)
+const avatarLoading = ref(false)
 const formRef = ref<FormInstance>()
+const avatarUrl = ref('')
 
 const form = reactive({
-  nickname: '',
-  mobile: '',
-  email: '',
-  gender: '保密',
-  birthday: '',
+  name: '',
+  intro: '',
+  bio: '',
+  website: '',
 })
 
 const rules: FormRules = {
-  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
-  mobile: [
-    { required: true, message: '请输入手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' },
-  ],
-  email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' },
-  ],
+  name: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
 }
 
 async function fetchProfile() {
   loading.value = true
   try {
-    const response = await getProfile()
-    if (response.data) {
-      const user = response.data
-      form.nickname = user.name || ''
-      form.mobile = user.phone || ''
-      form.email = user.email || ''
-      form.gender = user.gender?.label || '保密'
-      form.birthday = user.birthday || ''
-      // 更新store中的用户信息
+    const user = await getProfile()
+    if (user) {
+      form.name = user.name || ''
+      form.intro = user.intro || ''
+      form.bio = user.bio || ''
+      form.website = user.website || ''
+      avatarUrl.value = user.avatar || ''
       authStore.setUser(user)
     }
   } catch (error) {
     console.error('获取用户资料失败:', error)
-    ElMessage.error('获取用户资料失败')
   } finally {
     loading.value = false
   }
@@ -60,29 +50,50 @@ async function saveProfile() {
 
   submitting.value = true
   try {
-    const response = await updateProfile({
-      name: form.nickname,
-      gender: form.gender === '保密' ? undefined : form.gender,
-      birthday: form.birthday,
+    const user = await updateProfile({
+      name: form.name,
+      intro: form.intro,
+      bio: form.bio,
+      website: form.website,
     })
     ElMessage.success('资料保存成功')
-    // 更新store中的用户信息
-    if (response.data) {
-      authStore.setUser(response.data)
+    if (user) {
+      authStore.setUser(user)
     }
-    // 重新获取用户资料以确保数据同步
     await fetchProfile()
   } catch (error) {
     console.error('保存资料失败:', error)
-    ElMessage.error('保存资料失败')
   } finally {
     submitting.value = false
   }
 }
 
-function handleAvatarUpload() {
-  // TODO: 实现头像上传功能
-  ElMessage.info('头像上传功能开发中')
+const handleAvatarUpload: UploadProps['beforeUpload'] = async (rawFile: File) => {
+  const isImage = rawFile.type.startsWith('image/')
+  const isLt2M = rawFile.size / 1024 / 1024 < 2
+
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过 2MB!')
+    return false
+  }
+
+  avatarLoading.value = true
+  try {
+    const response: UpdateAvatarResponse = await updateAvatar({ avatar: rawFile })
+    ElMessage.success(response.message)
+    avatarUrl.value = response.avatar
+    await fetchProfile()
+  } catch (error) {
+    console.error('更新头像失败:', error)
+    ElMessage.error('头像更新失败')
+  } finally {
+    avatarLoading.value = false
+  }
+  return false
 }
 
 onMounted(() => {
@@ -94,36 +105,44 @@ onMounted(() => {
   <div class="page-shell">
     <div>
       <h1 class="page-title">个人资料</h1>
-      <p class="page-description">维护头像、昵称、手机号、邮箱等基础资料。</p>
+      <p class="page-description">维护头像、昵称、简介等基础资料。</p>
     </div>
 
-    <el-card class="content-card" v-loading="loading">
+    <el-card v-loading="loading" class="content-card">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="96px" class="profile-form">
         <el-form-item label="头像">
-          <el-avatar :size="72" :src="authStore.user?.avatar || ''">
-            {{ authStore.user?.name?.charAt(0) || '会员' }}
-          </el-avatar>
-          <el-button class="upload-button" @click="handleAvatarUpload">更换头像</el-button>
+          <div class="avatar-wrapper">
+            <el-avatar :size="80" :src="avatarUrl">
+              {{ authStore.user?.name?.charAt(0) || '会' }}
+            </el-avatar>
+            <el-upload
+              class="avatar-uploader" :show-file-list="false" :before-upload="handleAvatarUpload"
+              accept="image/*">
+              <el-button v-loading="avatarLoading" type="primary">
+                更换头像
+              </el-button>
+            </el-upload>
+          </div>
         </el-form-item>
-        <el-form-item label="昵称" prop="nickname">
-          <el-input v-model="form.nickname" placeholder="请输入昵称" />
+
+        <el-form-item label="昵称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入昵称" maxlength="20" show-word-limit />
         </el-form-item>
-        <el-form-item label="手机号" prop="mobile">
-          <el-input v-model="form.mobile" placeholder="请输入手机号" disabled />
+
+        <el-form-item label="简介">
+          <el-input
+            v-model="form.intro" type="textarea" :rows="2" placeholder="简单介绍自己" maxlength="50"
+            show-word-limit />
         </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="form.email" placeholder="请输入邮箱" disabled />
+
+        <el-form-item label="个人网站">
+          <el-input v-model="form.website" type="url" placeholder="请输入个人网站地址" />
         </el-form-item>
-        <el-form-item label="性别">
-          <el-select v-model="form.gender" placeholder="请选择性别">
-            <el-option label="保密" value="保密" />
-            <el-option label="男" value="男" />
-            <el-option label="女" value="女" />
-          </el-select>
+
+        <el-form-item label="个人简介">
+          <el-input v-model="form.bio" type="textarea" :rows="4" placeholder="详细介绍自己" maxlength="200" show-word-limit />
         </el-form-item>
-        <el-form-item label="生日">
-          <el-date-picker v-model="form.birthday" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" />
-        </el-form-item>
+
         <el-form-item>
           <el-button type="primary" :loading="submitting" @click="saveProfile">保存资料</el-button>
         </el-form-item>
@@ -137,7 +156,13 @@ onMounted(() => {
   max-width: 640px;
 }
 
-.upload-button {
-  margin-left: 16px;
+.avatar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avatar-uploader {
+  display: inline-block;
 }
 </style>

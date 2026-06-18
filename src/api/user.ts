@@ -1,17 +1,23 @@
-import http from './http'
 import type { ApiResponse } from '@/types/api'
 import type { UserProfile } from '@/types/user'
+import http from './http'
+
+export interface UpdateAvatarResponse {
+  message: string
+  path: string
+  avatar: string
+}
 
 export function getProfile() {
-  return http.get<unknown, ApiResponse<UserProfile>>('/api/v1/user')
+  return http.get<unknown, UserProfile>('/api/v1/user')
 }
 
 export function updateProfile(payload: Partial<UserProfile>) {
-  return http.post<unknown, ApiResponse<UserProfile>>('/api/v1/user/profile', payload)
+  return http.post<unknown, UserProfile>('/api/v1/user/profile', payload)
 }
 
 export function updateUsername(payload: { username: string }) {
-  return http.post<unknown, ApiResponse<UserProfile>>('/api/v1/user/username', payload)
+  return http.post<unknown, ApiResponse<{ message: string }>>('/api/v1/user/username', payload)
 }
 
 export function updateEmail(payload: { email: string }) {
@@ -22,6 +28,12 @@ export function updatePhone(payload: { phone: string }) {
   return http.post<unknown, ApiResponse<{ message: string }>>('/api/v1/user/phone', payload)
 }
 
-export function updateAvatar(payload: { avatar: string }) {
-  return http.post<unknown, ApiResponse<UserProfile>>('/api/v1/user/avatar', payload)
+export function updateAvatar(payload: { avatar: File }) {
+  const formData = new FormData()
+  formData.append('avatar', payload.avatar)
+  return http.post<unknown, UpdateAvatarResponse>('/api/v1/user/avatar', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  })
 }
