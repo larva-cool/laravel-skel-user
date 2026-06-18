@@ -1,5 +1,5 @@
 import type { ApiResponse } from '@/types/api'
-import type { UserProfile } from '@/types/user'
+import type { InviteRecordsResponse, UserProfile } from '@/types/user'
 import http from './http'
 
 export interface UpdateAvatarResponse {
@@ -40,4 +40,8 @@ export function updateAvatar(payload: { avatar: File }) {
       'Content-Type': 'multipart/form-data',
     },
   })
+}
+
+export function getInviteRecords(params?: { page?: number; per_page?: number }) {
+  return http.get<unknown, InviteRecordsResponse>('/api/v1/user/invites', { params })
 }

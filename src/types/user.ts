@@ -74,3 +74,21 @@ export interface LoginToken {
   expires_in: number
   user: UserProfile
 }
+
+export interface InviteRecord {
+  id: number
+  user_id: number
+  invited_user_id: number
+  invited_user_name: string
+  reward_points: number
+  status: 'pending' | 'settled' | 'cancelled'
+  created_at: string
+  settled_at: string | null
+}
+
+export interface InviteRecordsResponse {
+  data: InviteRecord[]
+  total: number
+  page: number
+  per_page: number
+}
