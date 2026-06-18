@@ -22,9 +22,9 @@ const rules: FormRules = {
 }
 
 async function handleLogin() {
-  await formRef.value?.validate()
   loading.value = true
   try {
+    await formRef.value?.validate()
     await authStore.login({
       account: form.account,
       password: form.password,

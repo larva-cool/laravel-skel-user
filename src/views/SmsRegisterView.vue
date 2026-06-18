@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { phoneRegister, sendSmsCaptcha, checkAccountExists } from '@/api/auth'
+import { checkAccountExists, phoneRegister, sendSmsCaptcha } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Smartphone } from 'lucide-vue-next'
-import { reactive, ref, onMounted } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const authStore = useAuthStore()
@@ -93,10 +93,18 @@ onMounted(() => {
   }
 })
 
+onUnmounted(() => {
+  // 清理倒计时定时器，防止内存泄漏
+  if (countdownTimer) {
+    window.clearInterval(countdownTimer)
+    countdownTimer = undefined
+  }
+})
+
 async function handleRegister() {
-  await formRef.value?.validate()
   loading.value = true
   try {
+    await formRef.value?.validate()
     const response = await phoneRegister(form)
     authStore.setToken(response.access_token, response.token_type)
     authStore.setUser(response.user)

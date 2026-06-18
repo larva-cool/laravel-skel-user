@@ -58,9 +58,9 @@ async function sendCaptcha() {
 }
 
 async function handleLogin() {
-  await formRef.value?.validate()
   loading.value = true
   try {
+    await formRef.value?.validate()
     await authStore.phoneLogin({
       phone: form.phone,
       verify_code: Number(form.verify_code),

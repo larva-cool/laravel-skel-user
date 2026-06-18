@@ -79,9 +79,9 @@ onMounted(() => {
 })
 
 async function handleRegister() {
-  await formRef.value?.validate()
   loading.value = true
   try {
+    await formRef.value?.validate()
     const response = await emailRegister(form)
     authStore.setToken(response.access_token, response.token_type)
     authStore.setUser(response.user)
