@@ -2,6 +2,8 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import MemberLayout from '@/layouts/MemberLayout.vue'
 import LoginView from '@/views/LoginView.vue'
 import SmsLoginView from '@/views/SmsLoginView.vue'
+import RegisterView from '@/views/RegisterView.vue'
+import SmsRegisterView from '@/views/SmsRegisterView.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import SecurityView from '@/views/SecurityView.vue'
@@ -25,6 +27,18 @@ const routes: RouteRecordRaw[] = [
     path: '/login/sms',
     name: 'smsLogin',
     component: SmsLoginView,
+    meta: { public: true },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: RegisterView,
+    meta: { public: true },
+  },
+  {
+    path: '/register/sms',
+    name: 'smsRegister',
+    component: SmsRegisterView,
     meta: { public: true },
   },
   {

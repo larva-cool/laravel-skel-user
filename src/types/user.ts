@@ -39,7 +39,24 @@ export interface PhoneLoginPayload {
 
 export interface SmsCaptchaPayload {
   phone: string
-  scene: 'login'
+  scene: 'login' | 'register'
+}
+
+export interface EmailRegisterPayload {
+  name: string
+  email: string
+  password: string
+  password_confirmation: string
+  device: string
+  invite_code?: string
+}
+
+export interface PhoneRegisterPayload {
+  name: string
+  phone: string
+  verify_code: string
+  device: string
+  invite_code?: string
 }
 
 export interface SmsCaptchaResult {

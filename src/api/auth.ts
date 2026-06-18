@@ -1,6 +1,6 @@
-import http from './http'
 import type { ApiResponse } from '@/types/api'
-import type { LoginPayload, LoginToken, PhoneLoginPayload, SmsCaptchaPayload, SmsCaptchaResult, UserProfile } from '@/types/user'
+import type { EmailRegisterPayload, LoginPayload, LoginToken, PhoneLoginPayload, PhoneRegisterPayload, SmsCaptchaPayload, SmsCaptchaResult, UserProfile } from '@/types/user'
+import http from './http'
 
 export function login(payload: LoginPayload) {
   return http.post<unknown, LoginToken>('/api/v1/auth/login', payload)
@@ -20,4 +20,16 @@ export function logout() {
 
 export function getCurrentUser() {
   return http.get<unknown, ApiResponse<UserProfile>>('/api/v1/user')
+}
+
+export function emailRegister(payload: EmailRegisterPayload) {
+  return http.post<unknown, LoginToken>('/api/v1/register', payload)
+}
+
+export function phoneRegister(payload: PhoneRegisterPayload) {
+  return http.post<unknown, LoginToken>('/api/v1/register/phone-register', payload)
+}
+
+export function checkAccountExists(payload: { account: string }) {
+  return http.post<unknown, { exists: boolean }>('/api/v1/register/exists', payload)
 }

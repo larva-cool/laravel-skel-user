@@ -108,6 +108,9 @@ onBeforeUnmount(() => {
       <div class="login-switch">
         <span>已有账号密码？</span>
         <RouterLink to="/login">账号密码登录</RouterLink>
+        <span class="divider">|</span>
+        <span>还没有账号？</span>
+        <RouterLink to="/register">立即注册</RouterLink>
       </div>
     </section>
   </main>
@@ -162,10 +165,15 @@ onBeforeUnmount(() => {
 .login-switch {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 8px;
   margin-top: 18px;
   color: var(--app-muted);
   font-size: 14px;
+
+  .divider {
+    color: #e5e7eb;
+  }
 
   a {
     color: var(--app-primary);
