@@ -141,6 +141,7 @@ function startEmailCountdown(seconds: number) {
 
 function handleAction(title: string) {
   if (title === '用户名') {
+    usernameForm.username = authStore.user?.username ?? ''
     usernameDialogVisible.value = true
     return
   }
