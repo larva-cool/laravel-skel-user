@@ -50,7 +50,7 @@ $:
         - name: sync to codeup
           image: tencentcom/git-sync
           settings:
-            target_url: https://codeup.aliyun.com/xutongle/larva-cool/laravel-skel-plus.git
+            target_url: https://codeup.aliyun.com/xutongle/larva-cool/laravel-skel-user.git
             auth_type: https
             username: ${CODEUP_USERNAME}
             password: ${CODEUP_PASSWORD}
